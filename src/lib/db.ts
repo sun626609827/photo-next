@@ -1,7 +1,7 @@
 import path from "node:path";
 import { PrismaClient } from "@/generated/prisma/client";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
-import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaNeon } from "@prisma/adapter-neon";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
@@ -23,7 +23,8 @@ function createPrisma(): PrismaClient {
   const url = getDatabaseUrl();
 
   if (url.startsWith("postgres://") || url.startsWith("postgresql://")) {
-    const adapter = new PrismaPg({ connectionString: url });
+    // Neon serverless HTTP adapter — works on Vercel without TCP issues
+    const adapter = new PrismaNeon({ connectionString: url });
     return new PrismaClient({ adapter });
   }
 
