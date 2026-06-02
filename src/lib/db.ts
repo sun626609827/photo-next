@@ -8,6 +8,14 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 function getDatabaseUrl(): string {
+  // Prefer Prisma-optimized URL on Vercel (avoids channel_binding issues)
+  if (process.env.POSTGRES_PRISMA_URL) {
+    return process.env.POSTGRES_PRISMA_URL;
+  }
+  // Fall back to DATABASE_URL_UNPOOLED (avoids connection pooler issues)
+  if (process.env.DATABASE_URL_UNPOOLED) {
+    return process.env.DATABASE_URL_UNPOOLED;
+  }
   return process.env.DATABASE_URL ?? "file:./dev.db";
 }
 
