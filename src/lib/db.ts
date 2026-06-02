@@ -1,0 +1,52 @@
+import path from "node:path";
+import { PrismaClient } from "@/generated/prisma/client";
+import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { PrismaPg } from "@prisma/adapter-pg";
+
+const globalForPrisma = globalThis as unknown as {
+  prisma: PrismaClient | undefined;
+};
+
+function getDatabaseUrl(): string {
+  return process.env.DATABASE_URL ?? "file:./dev.db";
+}
+
+function createPrisma(): PrismaClient {
+  const url = getDatabaseUrl();
+
+  if (url.startsWith("postgres://") || url.startsWith("postgresql://")) {
+    const adapter = new PrismaPg({ connectionString: url });
+    return new PrismaClient({ adapter });
+  }
+
+  // SQLite — local development only
+  // path.resolve inside function to avoid Turbopack NFT tracing at module level
+  const dbPath = url.startsWith("file:") ? path.resolve(url.slice(5)) : path.resolve(url);
+  const adapter = new PrismaBetterSqlite3({ url: dbPath });
+  return new PrismaClient({ adapter });
+}
+
+// Lazy singleton — PrismaClient is only created on first property access,
+// not at import time. This prevents better-sqlite3 connection attempts
+// during build-time static analysis.
+function getPrisma(): PrismaClient {
+  if (globalForPrisma.prisma) return globalForPrisma.prisma;
+  const client = createPrisma();
+  if (process.env.NODE_ENV !== "production") {
+    globalForPrisma.prisma = client;
+  }
+  return client;
+}
+
+// Proxy that delegates all property access to the lazily-created PrismaClient.
+// Usage stays identical: db.photo.findMany(...), db.album.create(...), etc.
+export const db = new Proxy({} as PrismaClient, {
+  get(_target, prop, _receiver) {
+    const client = getPrisma();
+    const value: unknown = Reflect.get(client, prop, client);
+    if (typeof value === "function") {
+      return value.bind(client);
+    }
+    return value;
+  },
+});

@@ -1,0 +1,61 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Photo {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  url         String
+  thumbnail   String?
+  takenAt     DateTime?
+  location    String?
+  tags        String?
+  albumId     String?
+  album       Album?   @relation(fields: [albumId], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Album {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  coverUrl    String?
+  type        String   @default("photo")
+  startDate   DateTime?
+  endDate     DateTime?
+  location    String?
+  photos      Photo[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Anniversary {
+  id          String   @id @default(cuid())
+  title       String
+  date        DateTime
+  description String?
+  type        String   @default("love")
+  icon        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Trip {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  location    String
+  startDate   DateTime
+  endDate     DateTime
+  coverUrl    String?
+  photos      String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
