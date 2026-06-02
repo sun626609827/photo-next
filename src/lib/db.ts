@@ -22,12 +22,19 @@ function getDatabaseUrl(): string {
 
 function createPrisma(): PrismaClient {
   const url = getDatabaseUrl();
+  console.log("[db] Creating PrismaClient, url protocol:", url.substring(0, 20));
 
   if (url.startsWith("postgres://") || url.startsWith("postgresql://")) {
-    // Neon serverless HTTP driver — works on Vercel without TCP issues
-    const sql = neon(url);
-    const adapter = new PrismaNeon(sql);
-    return new PrismaClient({ adapter });
+    try {
+      // Neon serverless HTTP driver — works on Vercel without TCP issues
+      const sql = neon(url);
+      const adapter = new PrismaNeon(sql);
+      console.log("[db] PrismaNeon adapter created successfully");
+      return new PrismaClient({ adapter });
+    } catch (err) {
+      console.error("[db] Failed to create PrismaNeon adapter:", err);
+      throw err;
+    }
   }
 
   // SQLite — local development only
