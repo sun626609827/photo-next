@@ -3,10 +3,10 @@ import { PrismaClient } from "@/generated/prisma/client";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { neonConfig } from "@neondatabase/serverless";
-import ws from "ws";
 
-// Required for Neon WebSocket connections in Node.js (Vercel)
-neonConfig.webSocketConstructor = ws;
+// Use Node.js built-in WebSocket (available in Node 22+ on Vercel)
+// Avoids native module issues with the 'ws' package
+neonConfig.webSocketConstructor = globalThis.WebSocket;
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
