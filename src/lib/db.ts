@@ -1,18 +1,21 @@
 import path from "node:path";
 import { PrismaClient } from "@/generated/prisma/client";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
-import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaNeon } from "@prisma/adapter-neon";
+import { neonConfig } from "@neondatabase/serverless";
+import ws from "ws";
+
+// Required for Neon WebSocket connections in Node.js (Vercel)
+neonConfig.webSocketConstructor = ws;
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
 
 function getDatabaseUrl(): string {
-  // DATABASE_URL_UNPOOLED — direct connection, avoids channel_binding issues
   if (process.env.DATABASE_URL_UNPOOLED) {
     return process.env.DATABASE_URL_UNPOOLED;
   }
-  // POSTGRES_PRISMA_URL — Prisma-optimized URL
   if (process.env.POSTGRES_PRISMA_URL) {
     return process.env.POSTGRES_PRISMA_URL;
   }
@@ -23,7 +26,7 @@ function createPrisma(): PrismaClient {
   const url = getDatabaseUrl();
 
   if (url.startsWith("postgres://") || url.startsWith("postgresql://")) {
-    const adapter = new PrismaPg({ connectionString: url });
+    const adapter = new PrismaNeon({ connectionString: url });
     return new PrismaClient({ adapter });
   }
 
@@ -33,7 +36,6 @@ function createPrisma(): PrismaClient {
   return new PrismaClient({ adapter });
 }
 
-// Lazy singleton — PrismaClient is only created on first property access
 function getPrisma(): PrismaClient {
   if (globalForPrisma.prisma) return globalForPrisma.prisma;
   const client = createPrisma();
@@ -43,7 +45,6 @@ function getPrisma(): PrismaClient {
   return client;
 }
 
-// Proxy delegates all property access to the lazily-created PrismaClient
 export const db = new Proxy({} as PrismaClient, {
   get(_target, prop, _receiver) {
     const client = getPrisma();
