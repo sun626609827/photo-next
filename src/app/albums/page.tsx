@@ -1,20 +1,39 @@
 import type { Metadata } from "next";
 import SectionTitle from "@/components/SectionTitle";
-import EmptyState from "@/components/EmptyState";
+import AlbumsView, { type AlbumSummary } from "@/components/AlbumsView";
+import { db } from "@/lib/db";
 
 export const metadata: Metadata = {
   title: "相册 - 我们的照片集",
   description: "珍藏每一张有故事的照片。",
 };
 
-export default function AlbumsPage() {
+export const dynamic = "force-dynamic";
+
+async function getAlbums(): Promise<AlbumSummary[]> {
+  const albums = await db.album.findMany({
+    orderBy: { createdAt: "desc" },
+    include: { photos: { orderBy: { createdAt: "asc" } } },
+  });
+
+  return albums.map((album) => ({
+    id: album.id,
+    name: album.name,
+    description: album.description,
+    location: album.location,
+    coverUrl: album.coverUrl ?? album.photos[0]?.thumbnail ?? album.photos[0]?.url ?? null,
+    photoCount: album.photos.length,
+    createdAt: album.createdAt.toISOString(),
+  }));
+}
+
+export default async function AlbumsPage() {
+  const albums = await getAlbums();
+
   return (
     <div className="max-w-5xl mx-auto px-4 py-16">
       <SectionTitle title="相册" subtitle="珍藏每一张有故事的照片。" color="cyan" />
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-        {/* Album cards will be rendered here */}
-      </div>
-      <EmptyState icon="📷" title="还没有相册" description="记录你们的美好时光吧" />
+      <AlbumsView albums={albums} />
     </div>
   );
 }
